@@ -21,6 +21,10 @@ class DockerfileAuditTests(unittest.TestCase):
         self.assertTrue(any("duplicate stage alias" in item for item in findings))
         self.assertTrue(audit("RUN echo no base image"))
 
+    def test_copy_from_current_or_future_stage_is_rejected(self):
+        findings = audit("FROM alpine AS first\nCOPY --from=first /a /b\nFROM scratch AS later\nCOPY --from=later /a /b\n")
+        self.assertEqual(sum("must be declared earlier" in item for item in findings), 2)
+
     def test_continuation_and_copy_equals(self):
         text = "FROM alpine \\\n+ AS base\nFROM scratch\nCOPY --from=base /a /b\n"
         self.assertEqual(audit(text), [])

@@ -35,7 +35,7 @@ def audit(text: str) -> list[str]:
     findings: list[str] = []
     stages: list[str | None] = []
     aliases: dict[str, int] = {}
-    copies: list[tuple[int, str]] = []
+    copies: list[tuple[int, str, int]] = []
     for line_no, line in logical_lines(text):
         try:
             tokens = shlex.split(line, posix=True)
@@ -76,13 +76,13 @@ def audit(text: str) -> list[str]:
                 elif token == "--from" and i + 1 < len(args):
                     value = args[i + 1]
             if value is not None:
-                copies.append((line_no, value))
-    for line_no, source in copies:
+                copies.append((line_no, value, max(0, len(stages) - 1)))
+    for line_no, source, current_stage in copies:
         if source.isdigit():
-            if int(source) >= len(stages):
-                findings.append(f"line {line_no}: COPY --from stage index {source} is not defined")
+            if int(source) >= current_stage:
+                findings.append(f"line {line_no}: COPY --from stage index {source} is not defined before this stage")
         elif source.casefold() in aliases:
-            if aliases[source.casefold()] >= len(stages):
+            if aliases[source.casefold()] >= current_stage:
                 findings.append(f"line {line_no}: COPY --from stage {source} must be declared earlier")
         elif "/" not in source and "." not in source and "$" not in source and ALIAS.fullmatch(source):
             findings.append(f"line {line_no}: COPY --from stage alias '{source}' is not defined (external image names may need a registry/path component)")
